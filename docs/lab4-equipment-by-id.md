@@ -24,8 +24,9 @@ Story: https://ta43-2026-team-1-kpi.atlassian.net/browse/EPC-35
 - Репозиторій (SQLite): `EquipmentRepositoryTests`.
 - HTTP + PostgreSQL через Testcontainers: `PostgresHttpTests` (200, 404, `Guid.Empty`, 400).
 
-Фактичний результат локального запуску: `dotnet test` — 379 пройдено, 0 провалено,
-0 пропущено. `dotnet build` (Release) — 0 помилок. `docker build` — успішно.
+dotnet test` — 380 пройдено, 0 провалено,
+0 пропущено (включно з `EquipmentByIdOpenApiTests`, що перевіряє типізовані
+`application/problem+json` відповіді 400/404 в OpenAPI).
 `git diff --check` — без зауважень.
 
 ## CI
@@ -34,3 +35,17 @@ Story: https://ta43-2026-team-1-kpi.atlassian.net/browse/EPC-35
 (образ `ghcr.io/ta43-2026-team-1-kpi/equipmentmonitoring`, теги `latest` і SHA)
 налаштований лише для push у `master` після успішних `test`, `image`, `stack`.
 Публікація ще не виконувалась: вона можлива лише після merge.
+
+Docker-actions у job `publish` закріплені на commit SHA, отриманих з тегів
+офіційних репозиторіїв `docker/*` (v3, v3, v5, v6).
+
+## Інструкція перед і після merge
+
+- Jira та GitHub доступні через MCP-інтеграції IDE; токени й секрети в
+  репозиторій, документацію чи PR не записуються.
+- PR: https://github.com/ta43-2026-team-1-kpi/EquipmentMonitoring/pull/12
+  (Copilot Review читається на самому PR, вкладка Files changed / Conversation).
+- Після ручного merge у `master` перевірити, що job `publish` завершився
+  успішно, а у Packages репозиторію з'явився образ
+  `ghcr.io/ta43-2026-team-1-kpi/equipmentmonitoring` з тегами `latest` і SHA.
+  До цього публікацію виконаною вважати не можна.
