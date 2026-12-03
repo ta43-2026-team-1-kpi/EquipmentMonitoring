@@ -10,7 +10,8 @@
 - **EPC-4** — реєстрація обладнання та перегляд переліку;
 - **EPC-5** — додавання вимірювань і перегляд історії;
 - **EPC-6** — межі (thresholds) і попередження (warnings);
-- **EPC-7** — плани технічного обслуговування.
+- **EPC-7** — плани технічного обслуговування;
+- **EPC-35** — перегляд обладнання за ідентифікатором (`GET /api/equipment/{id}`).
 
 ## Структура рішення
 
@@ -39,12 +40,14 @@
 
 ## ЛР3: запуск через Docker Compose (API + PostgreSQL + pgAdmin)
 
-### 0) Клонування та вибір гілки ЛР3
+### 0) Клонування
+
+Актуальний код знаходиться в гілці `master`, окрема гілка ЛР3 не потрібна.
 
 ```powershell
 git clone https://github.com/ta43-2026-team-1-kpi/EquipmentMonitoring
 Set-Location .\EquipmentMonitoring
-git checkout feature/lab3-docker-postgresql
+git checkout master
 ```
 
 ### 1) Підготовка `.env`
@@ -221,11 +224,41 @@ docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up -d --wait
 
 Важливо: скрипт перезапускає стек і використовує ті самі volume, що й п. 10, тому обмеження щодо пароля PostgreSQL з п. 10 діє і тут. Для ізольованого прогону з видаленням даних після завершення: `./scripts/verify-stack.ps1 -ProjectName verify -Down` (базовий стек перед цим зупиніть: `docker compose down`).
 
+## ЛР4: Jira → Copilot → PR → GHCR
+
+Послідовність роботи над EPC-35:
+
+1. Jira: завдання EPC-35.
+2. Copilot Agent через MCP: читання завдання й репозиторію.
+3. Реалізація і тести.
+4. Pull request.
+5. Copilot Review.
+6. GitHub Actions.
+7. Ручний merge.
+8. Публікація образу в GHCR.
+9. Завершальний коментар у Jira.
+
+Посилання:
+- Jira: https://ta43-2026-team-1-kpi.atlassian.net/browse/EPC-35
+- PR #12: https://github.com/ta43-2026-team-1-kpi/EquipmentMonitoring/pull/12
+- Успішний CI run: https://github.com/ta43-2026-team-1-kpi/EquipmentMonitoring/actions/runs/47128118458
+- Документ: [docs/lab4-equipment-by-id.md](docs/lab4-equipment-by-id.md)
+
+Образ у GHCR: `ghcr.io/ta43-2026-team-1-kpi/equipmentmonitoring` (теги `latest` і SHA коміту).
+
+```powershell
+docker pull ghcr.io/ta43-2026-team-1-kpi/equipmentmonitoring:latest
+docker pull ghcr.io/ta43-2026-team-1-kpi/equipmentmonitoring:f4946b086b3a74970f95518c2eabee933d2c971d
+```
+
 ## Endpoint-и
 
 ### EPC-4 (обладнання)
 - `POST /api/equipment`
 - `GET /api/equipment`
+
+### EPC-35 (обладнання за ідентифікатором)
+- `GET /api/equipment/{id}`
 
 ### EPC-5 (вимірювання)
 - `POST /api/equipment/{equipmentId}/measurements`
