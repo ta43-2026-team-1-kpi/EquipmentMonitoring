@@ -11,6 +11,10 @@ namespace EquipmentMonitoring.Application.Abstractions.Persistence
             EquipmentStatus? status = null,
             CancellationToken cancellationToken = default);
 
+        Task<Equipment?> GetByIdAsync(
+            Guid equipmentId,
+            CancellationToken cancellationToken = default);
+
         Task<bool> ExistsBySerialNumberAsync(
             string serialNumber,
             CancellationToken cancellationToken = default);

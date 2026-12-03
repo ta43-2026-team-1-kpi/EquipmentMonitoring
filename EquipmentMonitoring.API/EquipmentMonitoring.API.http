@@ -29,6 +29,24 @@ Accept: application/json
 
 ###
 
+### Отримати обладнання за ID (підставте ID у @EquipmentId)
+GET {{EquipmentMonitoring.API_HostAddress}}/api/equipment/{{EquipmentId}}
+Accept: application/json
+
+###
+
+### Отримати обладнання за некоректним ID (очікується 400)
+GET {{EquipmentMonitoring.API_HostAddress}}/api/equipment/invalid-guid
+Accept: application/json
+
+###
+
+### Отримати обладнання за empty GUID (очікується 404)
+GET {{EquipmentMonitoring.API_HostAddress}}/api/equipment/00000000-0000-0000-0000-000000000000
+Accept: application/json
+
+###
+
 ### Некоректні дані (порожні поля)
 POST {{EquipmentMonitoring.API_HostAddress}}/api/equipment
 Content-Type: application/json

@@ -163,6 +163,13 @@ namespace EquipmentMonitoring.API.OpenApi
 
             ConfigureEquipmentPost(path.Value);
             ConfigureEquipmentGet(path.Value);
+
+            var byIdPath = document.Paths.FirstOrDefault(p => string.Equals(p.Key, "/api/Equipment/{id}", StringComparison.OrdinalIgnoreCase));
+
+            if (!byIdPath.Equals(default(KeyValuePair<string, IOpenApiPathItem>)))
+            {
+                ConfigureEquipmentGetById(byIdPath.Value);
+            }
         }
 
         private static void ConfigureMeasurementEndpoints(OpenApiDocument document)
@@ -362,6 +369,27 @@ namespace EquipmentMonitoring.API.OpenApi
             get.Responses["400"] = CreateJsonResponse("Некоректне значення параметра status.", GetJsonSchema(get.Responses, "400"), CreateStatusErrorExample());
         }
 
+        private static void ConfigureEquipmentGetById(IOpenApiPathItem pathItem)
+        {
+            if (!pathItem.Operations.TryGetValue(HttpMethod.Get, out var get))
+            {
+                return;
+            }
+
+            get.Summary = "Перегляд обладнання за ідентифікатором";
+            get.Description = "Повертає обладнання за GUID. Guid.Empty та відсутній ідентифікатор дають 404, некоректний GUID дає 400.";
+
+            var idParameter = get.Parameters.FirstOrDefault(p => string.Equals(p.Name, "id", StringComparison.Ordinal));
+            if (idParameter is not null)
+            {
+                idParameter.Description = "Ідентифікатор обладнання (GUID).";
+            }
+
+            get.Responses["200"] = CreateJsonResponse("Успішно. Повертає EquipmentDto.", GetJsonSchema(get.Responses, "200"), CreatePostSuccessExample());
+            get.Responses["400"] = CreateJsonResponse("Некоректний формат GUID.", GetJsonSchema(get.Responses, "400"), CreateInvalidIdExample());
+            get.Responses["404"] = CreateJsonResponse("Обладнання не знайдено (відсутній ідентифікатор або Guid.Empty).", GetJsonSchema(get.Responses, "404"), CreateNotFoundExample());
+        }
+
         private static void ConfigureMeasurementPost(IOpenApiPathItem pathItem)
         {
             if (!pathItem.Operations.TryGetValue(HttpMethod.Post, out var post))
@@ -544,6 +572,25 @@ namespace EquipmentMonitoring.API.OpenApi
               "errors": {
                 "SerialNumber": ["Обладнання з таким серійним номером уже існує."]
               }
+            }
+            """)!;
+
+        private static JsonNode CreateInvalidIdExample() => JsonNode.Parse("""
+            {
+              "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+              "title": "One or more validation errors occurred.",
+              "status": 400,
+              "errors": {
+                "id": ["The value 'not-a-guid' is not valid."]
+              }
+            }
+            """)!;
+
+        private static JsonNode CreateNotFoundExample() => JsonNode.Parse("""
+            {
+              "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+              "title": "Обладнання не знайдено.",
+              "status": 404
             }
             """)!;
 

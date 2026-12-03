@@ -40,6 +40,17 @@ namespace EquipmentMonitoring.Infrastructure.Persistence.Repositories
             return await query.ToListAsync(cancellationToken);
         }
 
+        public Task<Equipment?> GetByIdAsync(
+            Guid equipmentId,
+            CancellationToken cancellationToken = default)
+        {
+            return _dbContext.Equipment
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    e => e.Id == equipmentId,
+                    cancellationToken);
+        }
+
         public Task<bool> ExistsBySerialNumberAsync(
             string serialNumber,
             CancellationToken cancellationToken = default)
