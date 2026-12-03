@@ -24,28 +24,44 @@ Story: https://ta43-2026-team-1-kpi.atlassian.net/browse/EPC-35
 - Репозиторій (SQLite): `EquipmentRepositoryTests`.
 - HTTP + PostgreSQL через Testcontainers: `PostgresHttpTests` (200, 404, `Guid.Empty`, 400).
 
-dotnet test` — 380 пройдено, 0 провалено,
-0 пропущено (включно з `EquipmentByIdOpenApiTests`, що перевіряє типізовані
-`application/problem+json` відповіді 400/404 в OpenAPI).
+`dotnet test` — 380 пройдено, 0 провалено, 0 пропущено.
+`EquipmentByIdOpenApiTests` перевіряє схеми через `$ref`: 200 — `EquipmentDto`,
+400 — `ValidationProblemDetails` з властивістю `errors`, 404 — `ProblemDetails`
+(400/404 — `application/problem+json`).
 `git diff --check` — без зауважень.
 
 ## CI
 
-Для PR виконуються build, тести та Docker build без публікації. Job `publish`
-(образ `ghcr.io/ta43-2026-team-1-kpi/equipmentmonitoring`, теги `latest` і SHA)
-налаштований лише для push у `master` після успішних `test`, `image`, `stack`.
-Публікація ще не виконувалась: вона можлива лише після merge.
+Для PR виконуються build, тести, збірка й сканування образу без публікації.
 
-Docker-actions у job `publish` закріплені на commit SHA, отриманих з тегів
-офіційних репозиторіїв `docker/*` (v3, v3, v5, v6).
+Job `image` збирає образ, сканує його Trivy і передає саме цей образ артефактом
+`scanned-api-image`. Job `publish` завантажує артефакт, виконує `docker load`,
+теґує `latest` і SHA коміту та публікує цей самий образ без повторної збірки.
+Job виконується лише для push у `master` після успішних `test`, `image`, `stack`
+і має мінімальні права (`contents: read`, `packages: write`).
 
-## Інструкція перед і після merge
+Результат після merge (PR #12, merge SHA `f4946b086b3a74970f95518c2eabee933d2c971d`):
+- CI run 47128118458 завершився успішно, включно з `Publish image to GHCR`:
+  https://github.com/ta43-2026-team-1-kpi/EquipmentMonitoring/actions/runs/47128118458
+- Образ `ghcr.io/ta43-2026-team-1-kpi/equipmentmonitoring`, теги `latest` і SHA коміту.
+- `docker pull` за тегом SHA виконано без авторизації; digest
+  `sha256:30fde16ea27d0eb92bc7a8fa8c5ccffd8b1849c5231a3a66743b685dbfdbe619`
+  (такий самий у `latest`). Образ не запускався.
+
+Дія входу до GHCR та дії передавання scanned-api-image між jobs закріплені на commit SHA.
+
+## Процес
 
 - Jira та GitHub доступні через MCP-інтеграції IDE; токени й секрети в
   репозиторій, документацію чи PR не записуються.
-- PR: https://github.com/ta43-2026-team-1-kpi/EquipmentMonitoring/pull/12
-  (Copilot Review читається на самому PR, вкладка Files changed / Conversation).
-- Після ручного merge у `master` перевірити, що job `publish` завершився
-  успішно, а у Packages репозиторію з'явився образ
-  `ghcr.io/ta43-2026-team-1-kpi/equipmentmonitoring` з тегами `latest` і SHA.
-  До цього публікацію виконаною вважати не можна.
+- PR #12: https://github.com/ta43-2026-team-1-kpi/EquipmentMonitoring/pull/12
+  (злитий вручну; Copilot Review читається на самому PR).
+
+## Ручна перевірка (API запущено, `<port>` — порт API)
+
+1. 200: `GET http://localhost:<port>/api/equipment/{id}` з ID існуючого обладнання
+   (береться з `POST /api/equipment` або `GET /api/equipment`).
+2. 404: `GET /api/equipment/{новий випадковий GUID}` — `ProblemDetails`, `status: 404`.
+3. 400: `GET /api/equipment/not-a-guid` — `ValidationProblemDetails`.
+4. `Guid.Empty`: `GET /api/equipment/00000000-0000-0000-0000-000000000000` — 404.
+5. `GET /api/equipment` до і після кроків 1–4 повертає той самий список.
