@@ -48,7 +48,7 @@ Job виконується лише для push у `master` після успі�
   `sha256:30fde16ea27d0eb92bc7a8fa8c5ccffd8b1849c5231a3a66743b685dbfdbe619`
   (такий самий у `latest`). Образ не запускався.
 
-Docker-actions і артефактні actions у workflow закріплені на commit SHA.
+Дія входу до GHCR та дії передавання scanned-api-image між jobs закріплені на commit SHA.
 
 ## Процес
 
