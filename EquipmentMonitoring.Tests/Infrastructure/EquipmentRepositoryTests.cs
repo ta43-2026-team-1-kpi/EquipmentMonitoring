@@ -208,6 +208,101 @@ namespace EquipmentMonitoring.Tests.Infrastructure
             Assert.False(exists);
         }
 
+        [Fact]
+        public async Task GetByIdAsync_WithExistingId_ShouldReturnEquipment()
+        {
+            await using var connection = await CreateOpenConnectionAsync();
+            await MigrateAsync(connection);
+
+            var equipment = new Equipment(
+                name: "Pump A",
+                type: "Pump",
+                serialNumber: "SN-GETID-001",
+                location: "Zone A",
+                status: EquipmentStatus.Working);
+
+            await using (var writeContext = CreateContext(connection))
+            {
+                var repository = new EquipmentRepository(writeContext);
+                await repository.AddAsync(equipment);
+                await repository.SaveChangesAsync();
+            }
+
+            await using var readContext = CreateContext(connection);
+            var readRepository = new EquipmentRepository(readContext);
+
+            var result = await readRepository.GetByIdAsync(equipment.Id);
+
+            Assert.NotNull(result);
+            Assert.Equal(equipment.Id, result.Id);
+            Assert.Equal("Pump A", result.Name);
+            Assert.Equal("Pump", result.Type);
+            Assert.Equal("SN-GETID-001", result.SerialNumber);
+            Assert.Equal("Zone A", result.Location);
+            Assert.Equal(EquipmentStatus.Working, result.Status);
+        }
+
+        [Fact]
+        public async Task GetByIdAsync_WithNonExistingId_ShouldReturnNull()
+        {
+            await using var connection = await CreateOpenConnectionAsync();
+            await MigrateAsync(connection);
+
+            await using var context = CreateContext(connection);
+            var repository = new EquipmentRepository(context);
+
+            var result = await repository.GetByIdAsync(Guid.NewGuid());
+
+            Assert.Null(result);
+        }
+
+        [Fact]
+        public async Task GetByIdAsync_WithGuidEmpty_ShouldReturnNull()
+        {
+            await using var connection = await CreateOpenConnectionAsync();
+            await MigrateAsync(connection);
+
+            await using var context = CreateContext(connection);
+            var repository = new EquipmentRepository(context);
+
+            var result = await repository.GetByIdAsync(Guid.Empty);
+
+            Assert.Null(result);
+        }
+
+        [Fact]
+        public async Task GetByIdAsync_WithMultipleRecords_ShouldReturnOnlyMatching()
+        {
+            await using var connection = await CreateOpenConnectionAsync();
+            await MigrateAsync(connection);
+
+            var equipment1 = new Equipment("Pump A", "Pump", "SN-MULTI-001", "Zone A", EquipmentStatus.Working);
+            var equipment2 = new Equipment("Motor B", "Motor", "SN-MULTI-002", "Zone B", EquipmentStatus.Faulty);
+
+            await using (var writeContext = CreateContext(connection))
+            {
+                var repository = new EquipmentRepository(writeContext);
+                await repository.AddAsync(equipment1);
+                await repository.AddAsync(equipment2);
+                await repository.SaveChangesAsync();
+            }
+
+            await using var readContext = CreateContext(connection);
+            var readRepository = new EquipmentRepository(readContext);
+
+            var result1 = await readRepository.GetByIdAsync(equipment1.Id);
+            var result2 = await readRepository.GetByIdAsync(equipment2.Id);
+
+            Assert.NotNull(result1);
+            Assert.Equal("Pump A", result1.Name);
+
+            Assert.NotNull(result2);
+            Assert.Equal("Motor B", result2.Name);
+
+            var resultNonExisting = await readRepository.GetByIdAsync(Guid.NewGuid());
+            Assert.Null(resultNonExisting);
+        }
+
         private static async Task<SqliteConnection> CreateOpenConnectionAsync()
         {
             var connection = new SqliteConnection("Data Source=:memory:");
