@@ -107,6 +107,62 @@ namespace EquipmentMonitoring.Tests.API.Postgres
         }
 
         [Fact]
+        public async Task GetEquipmentById_WithExistingId_ShouldReturn200AndEquipmentDto()
+        {
+            await using var factory = await PostgresApiFactory.CreateAsync(postgres);
+            using var client = factory.CreateClient();
+
+            var equipmentId = await client.CreateEquipmentAsync("SN-GETBYID-001", "Pump A");
+
+            var response = await client.GetAsync($"/api/equipment/{equipmentId}");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var result = await response.ReadAsAsync<EquipmentMonitoring.Application.DTOs.Equipment.EquipmentDto>();
+            Assert.NotNull(result);
+            Assert.Equal(equipmentId, result.Id);
+            Assert.Equal("Pump A", result.Name);
+            Assert.Equal("SN-GETBYID-001", result.SerialNumber);
+        }
+
+        [Fact]
+        public async Task GetEquipmentById_WithNonExistingId_ShouldReturn404WithProblemDetails()
+        {
+            await using var factory = await PostgresApiFactory.CreateAsync(postgres);
+            using var client = factory.CreateClient();
+            var nonExistingId = Guid.NewGuid();
+
+            var response = await client.GetAsync($"/api/equipment/{nonExistingId}");
+
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+            var problem = await response.ReadAsAsync<JsonDocument>();
+            Assert.Equal(404, problem.RootElement.GetProperty("status").GetInt32());
+        }
+
+        [Fact]
+        public async Task GetEquipmentById_WithGuidEmpty_ShouldReturn404()
+        {
+            await using var factory = await PostgresApiFactory.CreateAsync(postgres);
+            using var client = factory.CreateClient();
+
+            var response = await client.GetAsync($"/api/equipment/{Guid.Empty}");
+
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        }
+
+        [Fact]
+        public async Task GetEquipmentById_WithInvalidGuid_ShouldReturn400()
+        {
+            await using var factory = await PostgresApiFactory.CreateAsync(postgres);
+            using var client = factory.CreateClient();
+
+            var response = await client.GetAsync("/api/equipment/not-a-guid");
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        [Fact]
         public async Task OpenApi_ShouldBeServedInDockerEnvironment()
         {
             await using var factory = await PostgresApiFactory.CreateAsync(postgres);

@@ -112,6 +112,42 @@ namespace EquipmentMonitoring.API.Controllers
             return Ok(response);
         }
 
+        [HttpGet("{id}")]
+        [ProducesResponseType<EquipmentDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<EquipmentDto>> GetByIdAsync(
+            Guid id,
+            CancellationToken cancellationToken)
+        {
+            if (id == Guid.Empty)
+            {
+                return NotFound(new ProblemDetails
+                {
+                    Status = StatusCodes.Status404NotFound,
+                    Title = "Обладнання не знайдено.",
+                    Type = "https://tools.ietf.org/html/rfc7231#section-6.5.4",
+                    Detail = $"Обладнання з ідентифікатором '{id}' не існує."
+                });
+            }
+
+            var equipment = await _equipmentRepository.GetByIdAsync(
+                id, cancellationToken);
+
+            if (equipment is null)
+            {
+                return NotFound(new ProblemDetails
+                {
+                    Status = StatusCodes.Status404NotFound,
+                    Title = "Обладнання не знайдено.",
+                    Type = "https://tools.ietf.org/html/rfc7231#section-6.5.4",
+                    Detail = $"Обладнання з ідентифікатором '{id}' не існує."
+                });
+            }
+
+            return Ok(MapToDto(equipment));
+        }
+
         private static bool TryParseStatus(
             string? status,
             out EquipmentStatus parsedStatus)

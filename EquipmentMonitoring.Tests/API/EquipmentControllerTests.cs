@@ -281,6 +281,80 @@ namespace EquipmentMonitoring.Tests.API
             Assert.Null(repository.LastGetAllStatusArgument);
         }
 
+        [Fact]
+        public async Task GetById_WithExistingId_ShouldReturn200AndEquipmentDto()
+        {
+            var equipment = new Equipment(
+                "Pump A",
+                "Pump",
+                "SN-GETID-001",
+                "Zone A",
+                EquipmentStatus.Working);
+
+            var repository = new FakeEquipmentRepository
+            {
+                GetByIdResult = equipment
+            };
+            var controller = CreateController(repository);
+
+            var result = await controller.GetByIdAsync(equipment.Id, CancellationToken.None);
+
+            var ok = Assert.IsType<OkObjectResult>(result.Result);
+            Assert.Equal(StatusCodes.Status200OK, ok.StatusCode);
+
+            var dto = Assert.IsType<EquipmentDto>(ok.Value);
+            Assert.Equal(equipment.Id, dto.Id);
+            Assert.Equal("Pump A", dto.Name);
+            Assert.Equal("Pump", dto.Type);
+            Assert.Equal("SN-GETID-001", dto.SerialNumber);
+            Assert.Equal("Zone A", dto.Location);
+            Assert.Equal(EquipmentStatus.Working, dto.Status);
+
+            Assert.Equal(1, repository.GetByIdCallsCount);
+            Assert.Equal(equipment.Id, repository.LastGetByIdArgument);
+        }
+
+        [Fact]
+        public async Task GetById_WithNonExistingId_ShouldReturn404()
+        {
+            var nonExistingId = Guid.NewGuid();
+            var repository = new FakeEquipmentRepository
+            {
+                GetByIdResult = null
+            };
+            var controller = CreateController(repository);
+
+            var result = await controller.GetByIdAsync(nonExistingId, CancellationToken.None);
+
+            var notFound = Assert.IsType<NotFoundObjectResult>(result.Result);
+            Assert.Equal(StatusCodes.Status404NotFound, notFound.StatusCode);
+
+            var problem = Assert.IsType<ProblemDetails>(notFound.Value);
+            Assert.Equal(StatusCodes.Status404NotFound, problem.Status);
+            Assert.Contains("не знайдено", problem.Title);
+
+            Assert.Equal(1, repository.GetByIdCallsCount);
+            Assert.Equal(nonExistingId, repository.LastGetByIdArgument);
+        }
+
+        [Fact]
+        public async Task GetById_WithGuidEmpty_ShouldReturn404()
+        {
+            var repository = new FakeEquipmentRepository();
+            var controller = CreateController(repository);
+
+            var result = await controller.GetByIdAsync(Guid.Empty, CancellationToken.None);
+
+            var notFound = Assert.IsType<NotFoundObjectResult>(result.Result);
+            Assert.Equal(StatusCodes.Status404NotFound, notFound.StatusCode);
+
+            var problem = Assert.IsType<ProblemDetails>(notFound.Value);
+            Assert.Equal(StatusCodes.Status404NotFound, problem.Status);
+            Assert.Contains("не знайдено", problem.Title);
+
+            Assert.Equal(0, repository.GetByIdCallsCount);
+        }
+
         private static EquipmentController CreateController(
             FakeEquipmentRepository repository,
             string? queryString = null)
@@ -323,11 +397,15 @@ namespace EquipmentMonitoring.Tests.API
 
             public int GetAllCallsCount { get; private set; }
 
+            public int GetByIdCallsCount { get; private set; }
+
             public int ExistsBySerialNumberCallsCount { get; private set; }
 
             public Equipment? LastAddedEquipment { get; private set; }
 
             public EquipmentStatus? LastGetAllStatusArgument { get; private set; }
+
+            public Guid LastGetByIdArgument { get; private set; }
 
             public string? LastExistsBySerialNumberArgument { get; private set; }
 
@@ -338,6 +416,8 @@ namespace EquipmentMonitoring.Tests.API
             public Exception? SaveChangesException { get; set; }
 
             public IReadOnlyList<Equipment> GetAllResult { get; set; } = [];
+
+            public Equipment? GetByIdResult { get; set; }
 
             public Task AddAsync(Equipment equipment, CancellationToken cancellationToken = default)
             {
@@ -353,6 +433,15 @@ namespace EquipmentMonitoring.Tests.API
                 GetAllCallsCount++;
                 LastGetAllStatusArgument = status;
                 return Task.FromResult(GetAllResult);
+            }
+
+            public Task<Equipment?> GetByIdAsync(
+                Guid equipmentId,
+                CancellationToken cancellationToken = default)
+            {
+                GetByIdCallsCount++;
+                LastGetByIdArgument = equipmentId;
+                return Task.FromResult(GetByIdResult);
             }
 
             public Task<bool> ExistsBySerialNumberAsync(

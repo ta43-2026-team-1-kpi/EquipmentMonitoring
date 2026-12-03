@@ -58,13 +58,24 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Build image
-        run: docker build --tag equipment-monitoring-api:ci .
+        run: >
+          docker build
+          --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}"
+          --tag equipment-monitoring-api:ci .
 
       - name: Scan image (fixable HIGH/CRITICAL fail the build)
         run: >
           docker save equipment-monitoring-api:ci --output api.tar &&
           docker run --rm --volume "$PWD:/work:ro" "aquasec/trivy:${TRIVY_VERSION}"
           image --input /work/api.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+
+      - name: Upload scanned image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: scanned-api-image
+          path: api.tar
+          retention-days: 1
+          if-no-files-found: error
 
   stack:
     name: Production stack end-to-end
@@ -103,3 +114,39 @@ jobs:
       - name: Tear down
         if: always()
         run: docker compose down --volumes
+
+  publish:
+    name: Publish image to GHCR
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [test, image, stack]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE_NAME: ghcr.io/ta43-2026-team-1-kpi/equipmentmonitoring
+    steps:
+      - name: Download scanned image
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: scanned-api-image
+
+      - name: Load scanned image
+        run: docker load --input api.tar
+
+      - name: Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag and push the scanned image
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          docker tag equipment-monitoring-api:ci "${IMAGE_NAME}:latest"
+          docker tag equipment-monitoring-api:ci "${IMAGE_NAME}:${COMMIT_SHA}"
+          docker push "${IMAGE_NAME}:latest"
+          docker push "${IMAGE_NAME}:${COMMIT_SHA}"

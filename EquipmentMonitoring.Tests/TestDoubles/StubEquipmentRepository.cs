@@ -23,6 +23,11 @@ namespace EquipmentMonitoring.Tests.TestDoubles
             throw new NotSupportedException();
         }
 
+        public Task<Equipment?> GetByIdAsync(Guid equipmentId, CancellationToken cancellationToken = default)
+        {
+            throw new NotSupportedException();
+        }
+
         public Task<bool> ExistsBySerialNumberAsync(string serialNumber, CancellationToken cancellationToken = default)
         {
             throw new NotSupportedException();

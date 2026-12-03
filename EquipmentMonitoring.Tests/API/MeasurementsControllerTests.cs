@@ -164,6 +164,11 @@ namespace EquipmentMonitoring.Tests.API
                 return Task.FromResult<IReadOnlyList<Equipment>>([]);
             }
 
+            public Task<Equipment?> GetByIdAsync(Guid equipmentId, CancellationToken cancellationToken = default)
+            {
+                return Task.FromResult<Equipment?>(null);
+            }
+
             public Task<bool> ExistsBySerialNumberAsync(string serialNumber, CancellationToken cancellationToken = default)
             {
                 return Task.FromResult(false);
