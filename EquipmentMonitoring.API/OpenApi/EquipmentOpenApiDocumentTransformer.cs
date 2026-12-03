@@ -386,8 +386,8 @@ namespace EquipmentMonitoring.API.OpenApi
             }
 
             get.Responses["200"] = CreateJsonResponse("Успішно. Повертає EquipmentDto.", GetJsonSchema(get.Responses, "200"), CreatePostSuccessExample());
-            get.Responses["400"] = CreateJsonResponse("Некоректний формат GUID.", GetJsonSchema(get.Responses, "400"), CreateInvalidIdExample());
-            get.Responses["404"] = CreateJsonResponse("Обладнання не знайдено (відсутній ідентифікатор або Guid.Empty).", GetJsonSchema(get.Responses, "404"), CreateNotFoundExample());
+            get.Responses["400"] = CreateProblemResponse("Некоректний формат GUID.", GetAnySchema(get.Responses, "400"), CreateInvalidIdExample());
+            get.Responses["404"] = CreateProblemResponse("Обладнання не знайдено (відсутній ідентифікатор або Guid.Empty).", GetAnySchema(get.Responses, "404"), CreateNotFoundExample());
         }
 
         private static void ConfigureMeasurementPost(IOpenApiPathItem pathItem)
@@ -481,6 +481,32 @@ namespace EquipmentMonitoring.API.OpenApi
                     }
                 }
             };
+        }
+
+        private static IOpenApiResponse CreateProblemResponse(string description, IOpenApiSchema? schema, JsonNode example)
+        {
+            return new OpenApiResponse
+            {
+                Description = description,
+                Content = new Dictionary<string, OpenApiMediaType>
+                {
+                    ["application/problem+json"] = new OpenApiMediaType
+                    {
+                        Schema = schema,
+                        Example = example
+                    }
+                }
+            };
+        }
+
+        private static IOpenApiSchema? GetAnySchema(OpenApiResponses responses, string statusCode)
+        {
+            if (!responses.TryGetValue(statusCode, out var response) || response.Content is null)
+            {
+                return null;
+            }
+
+            return response.Content.Values.FirstOrDefault()?.Schema;
         }
 
         private static IOpenApiSchema? GetJsonSchema(OpenApiResponses responses, string statusCode)

@@ -113,6 +113,9 @@ namespace EquipmentMonitoring.API.Controllers
         }
 
         [HttpGet("{id}")]
+        [ProducesResponseType<EquipmentDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<EquipmentDto>> GetByIdAsync(
             Guid id,
             CancellationToken cancellationToken)
